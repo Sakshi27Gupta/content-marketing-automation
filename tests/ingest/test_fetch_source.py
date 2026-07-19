@@ -5,12 +5,16 @@ import pytest
 from pypdf import PdfWriter
 
 from ingest.fetch_source import (
+    IngestedSource,
     detect_source_type,
     extract_pdf_text,
     html_to_markdown,
+    ingest_sources,
     normalize_source,
     slug_for_source,
     slugify,
+    write_batch_manifest,
+    write_source_file,
 )
 
 ASSIGNMENT_PDF = Path("docs/TPMM - CI_SE Take Home.pdf")
@@ -115,3 +119,77 @@ def test_normalize_source_local_text_file_reads_file_contents(tmp_path):
     source_type, content = normalize_source(str(p))
     assert source_type == "text"
     assert content == "Founder notes copied in directly."
+
+
+def test_write_source_file_writes_header_and_content(tmp_path):
+    sources_dir = tmp_path / "sources"
+    result = write_source_file(
+        "Some inline founder notes about agents", sources_dir=sources_dir
+    )
+    assert isinstance(result, IngestedSource)
+    assert result.source_type == "text"
+    assert result.original_location == "Some inline founder notes about agents"
+    text = result.path.read_text(encoding="utf-8")
+    assert text.startswith("---\ntype: text\n")
+    assert "original_location: Some inline founder notes about agents" in text
+    assert "ingested_at: " in text
+    assert text.rstrip().endswith("Some inline founder notes about agents")
+
+
+def test_write_source_file_dedupes_slug_collisions(tmp_path):
+    sources_dir = tmp_path / "sources"
+    first = write_source_file(
+        "Agents fail silently without tracing", sources_dir=sources_dir
+    )
+    second = write_source_file(
+        "Agents fail silently without tracing", sources_dir=sources_dir
+    )
+    assert first.path != second.path
+    assert first.path.name == "agents-fail-silently-without-tracing.md"
+    assert second.path.name == "agents-fail-silently-without-tracing-2.md"
+
+
+def test_write_batch_manifest_lists_all_sources(tmp_path):
+    sources_dir = tmp_path / "sources"
+    batches_dir = tmp_path / "batches"
+    written = [
+        write_source_file("First source note", sources_dir=sources_dir),
+        write_source_file("Second source note", sources_dir=sources_dir),
+    ]
+    manifest_path = write_batch_manifest(
+        written, ["technical_explainer"], 3, batches_dir=batches_dir
+    )
+    text = manifest_path.read_text(encoding="utf-8")
+    assert "formats: technical_explainer" in text
+    assert "num_opportunities: 3" in text
+    assert "## Sources" in text
+    for s in written:
+        assert s.path.as_posix() in text
+
+
+def test_ingest_sources_writes_files_for_every_source_and_returns_manifest(tmp_path):
+    sources_dir = tmp_path / "sources"
+    batches_dir = tmp_path / "batches"
+    manifest_path = ingest_sources(
+        ["First inline note", "Second inline note"],
+        ["technical_explainer", "sales_asset"],
+        3,
+        sources_dir=sources_dir,
+        batches_dir=batches_dir,
+    )
+    assert manifest_path.exists()
+    text = manifest_path.read_text(encoding="utf-8")
+    written_paths = [p.as_posix() for p in sorted(sources_dir.glob("*.md"))]
+    assert len(written_paths) == 2
+    for p in written_paths:
+        assert p in text
+
+
+def test_ingest_sources_requires_at_least_one_source(tmp_path):
+    import pytest
+
+    with pytest.raises(ValueError):
+        ingest_sources(
+            [], ["technical_explainer"], 3,
+            sources_dir=tmp_path / "s", batches_dir=tmp_path / "b",
+        )

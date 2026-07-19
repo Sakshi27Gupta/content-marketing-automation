@@ -5,16 +5,14 @@ No LLM calls happen anywhere in this file — see CLAUDE.md's "ingestion stays
 deterministic" rule and docs/PLAN.md Module 1. Judgment about *what to do*
 with ingested content lives in Module 2's `identify_opportunities` skill,
 not here.
-
-Built incrementally across Module 1's tasks: type detection and slugging
-first, then content normalization (this version), then the file/manifest
-writers.
 """
 
 from __future__ import annotations
 
 import hashlib
 import re
+from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -22,6 +20,9 @@ import requests
 from bs4 import BeautifulSoup
 from markdownify import markdownify
 from pypdf import PdfReader
+
+SOURCES_DIR = Path("ingest/sources")
+BATCHES_DIR = Path("ingest/batches")
 
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
 
@@ -116,3 +117,95 @@ def normalize_source(source: str) -> tuple[str, str]:
         path = Path(source)
         content = path.read_text(encoding="utf-8") if path.is_file() else source
     return source_type, content
+
+
+@dataclass
+class IngestedSource:
+    path: Path
+    source_type: str
+    original_location: str
+
+
+def _unique_path(directory: Path, slug: str, suffix: str = ".md") -> Path:
+    """Return directory/slug.md, or slug-2.md, slug-3.md, ... if taken."""
+    candidate = directory / f"{slug}{suffix}"
+    n = 2
+    while candidate.exists():
+        candidate = directory / f"{slug}-{n}{suffix}"
+        n += 1
+    return candidate
+
+
+def write_source_file(source: str, sources_dir: Path = SOURCES_DIR) -> IngestedSource:
+    """Normalize one --source value and write ingest/sources/<slug>.md.
+
+    The written file's header records exactly three fields Module 2 reads:
+    type, original_location, ingested_at (UTC, YYYY-MM-DDTHH:MM:SSZ).
+    """
+    sources_dir.mkdir(parents=True, exist_ok=True)
+    source_type, content = normalize_source(source)
+    slug = slug_for_source(source, source_type)
+    out_path = _unique_path(sources_dir, slug)
+    ingested_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    header = (
+        "---\n"
+        f"type: {source_type}\n"
+        f"original_location: {source}\n"
+        f"ingested_at: {ingested_at}\n"
+        "---\n\n"
+    )
+    out_path.write_text(header + content + "\n", encoding="utf-8")
+    return IngestedSource(path=out_path, source_type=source_type, original_location=source)
+
+
+def write_batch_manifest(
+    sources: list[IngestedSource],
+    formats: list[str],
+    num_opportunities: int,
+    batches_dir: Path = BATCHES_DIR,
+) -> Path:
+    """Write ingest/batches/<date>-<batch-slug>.md listing this run's sources.
+
+    <batch-slug> is the first source's own slug, so the manifest and its
+    lead source are easy to correlate by eye.
+    """
+    batches_dir.mkdir(parents=True, exist_ok=True)
+    date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    batch_slug = f"{date}-{Path(sources[0].path).stem}"
+    out_path = _unique_path(batches_dir, batch_slug)
+    created_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    lines = [
+        "---",
+        f"batch_slug: {out_path.stem}",
+        f"created_at: {created_at}",
+        f"formats: {','.join(formats)}",
+        f"num_opportunities: {num_opportunities}",
+        "---",
+        "",
+        f"# Batch: {out_path.stem}",
+        "",
+        "## Sources",
+    ]
+    for s in sources:
+        lines.append(f"- {s.path.as_posix()}")
+    out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return out_path
+
+
+def ingest_sources(
+    sources: list[str],
+    formats: list[str],
+    num_opportunities: int,
+    sources_dir: Path = SOURCES_DIR,
+    batches_dir: Path = BATCHES_DIR,
+) -> Path:
+    """Ingest every --source given in one run; return the batch manifest path.
+
+    This is the single entry point generate_content.py's `ingest` subcommand
+    calls (Task 6) — one call per `ingest` run, however many --source values
+    were passed.
+    """
+    if not sources:
+        raise ValueError("ingest_sources requires at least one source")
+    written = [write_source_file(s, sources_dir=sources_dir) for s in sources]
+    return write_batch_manifest(written, formats, num_opportunities, batches_dir=batches_dir)

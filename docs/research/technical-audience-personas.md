@@ -718,9 +718,10 @@ per-pattern "when to use this workflow" callouts and the separately
 published [When to use multi-agent systems (and when not
 to)](https://claude.com/blog/building-multi-agent-systems-when-and-how-to-use-them)
 — advice is consistently scoped, not presented as universal. (2) Numbered
-"lessons/principles" closers are a house pattern (five takeaways in Writing
-Effective Tools; distilled lessons in the multi-agent post), functioning as
-a TL;DR for pieces that otherwise read as narrative. (3) Hedging vocabulary
+"lessons/principles" closers are a house pattern (distilled lessons in the
+multi-agent post; see the correction above regarding Writing Effective
+Tools specifically), functioning as a TL;DR for pieces that otherwise read
+as narrative. (3) Hedging vocabulary
 is deliberate and consistent across research and engineering registers alike
 ("may," "often," "we suspect," "this may reflect") — reads as
 intellectual-honesty branding, appearing identically in [Tracing the

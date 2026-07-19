@@ -38,11 +38,12 @@ opportunity's source material — never a generic industry pain.
 
 1-3 sentences, one of them **bolded** as the single talking point a seller
 can repeat verbatim. This is the differentiator, and the research is
-specific about what makes a differentiator hold up: the USP's own
-definition requires "a specific, verifiable advantage — not merely
-promotional language," so state it comparatively and checkably, not as a
-vague benefit claim ("we're observability-first" fails this; "we trace the
-full agent call graph across handoffs, not just the top-level request"
+specific about what makes a differentiator hold up: the USP concept requires
+"an objectively verifiable product attribute or benefit-in-use," not "just
+words, product puffery, or show-window advertising," so state it
+comparatively and checkably, not as a vague benefit claim ("we're
+observability-first" fails this; "we trace the full agent call graph across
+handoffs, not just the top-level request"
 passes it). Where useful, frame it the way Challenger Sale framing does —
 not just "we're different" but "here's a problem you didn't know you had,
 framed this way."

@@ -42,27 +42,35 @@ Detail, by framework (all fetched and confirmed live):
 - **Klue's battlecard frameworks**, the most directly on-topic vendor
   (purpose-built sales-enablement): the FIA framework
   (https://klue.com/blog/competitive-battlecards-101) — Fact → Impact
-  ("why does this matter") → Act ("talk tracks, questions to ask,
-  follow-ups") — compresses problem/proof/CTA to three beats. The COMP-ACT
+  ("why does this matter") → Act ("talk tracks, questions to ask, and
+  relevant follow-ups") — compresses problem/proof/CTA to three beats. The COMP-ACT
   framework (https://klue.com/blog/battlecard-framework) pairs COMP, "a
   clear, concise statement comparing your offer to your competitor's," with
   ACT, "discovery questions, trap-setting questions, redirect statements."
   Klue's sales-enablement overview
   (https://klue.com/blog/everything-you-need-to-know-about-sales-enablement)
-  names "proof points (one-pagers, customer quotes, case studies, feature
-  comparisons)" as a single content category — i.e., Klue's own taxonomy
-  treats "one-pager" and "proof point" as overlapping asset types, not a
-  single fixed template, and separately distinguishes one-pagers
+  lists five essential sales-enablement materials — competitive battlecards,
+  one-pagers, sales playbooks, case studies, and customer testimonials/reviews
+  — treating one-pagers as one of several overlapping asset types rather than
+  a single fixed template, and separately distinguishes one-pagers
   (comprehensive, research-oriented) from battlecards (quick-reference,
-  call-time).
+  call-time). Correction: an earlier draft of this document quoted this page
+  as naming "proof points" as a distinct content category — that phrase does
+  not appear on the page; removed rather than re-sourced.
 - **AIDA** (https://en.wikipedia.org/wiki/AIDA_(marketing)) — Attention →
   Interest → Desire → Action. The oldest documented ancestor of "end with an
   explicit, singular ask."
 - **Unique Selling Proposition** (https://en.wikipedia.org/wiki/Unique_selling_proposition)
   — coined by Rosser Reeves: "the unique benefit... that enables it to
-  stand out from competitors" must be "a specific, verifiable advantage —
-  not merely promotional language." The clearest grounding for keeping the
+  stand out from competitors." The article separately states "USP focuses on
+  explicit claims of uniqueness involving an objectively verifiable product
+  attribute or benefit-in-use," and that "each advertisement must make a
+  proposition to the consumer — not just words, product puffery, or
+  show-window advertising." The clearest grounding for keeping the
   differentiator comparative and checkable rather than a vague benefit claim.
+  (Correction: an earlier draft of this document merged these two separate
+  sentences into a single fabricated quotation; the two real sentences are
+  quoted separately above instead.)
 - **Value Proposition Canvas** (https://en.wikipedia.org/wiki/Value_proposition,
   https://www.strategyzer.com/library/the-value-proposition-canvas) — Jobs,
   Pains, Gains mapped against Products & Services, Pain Relievers, Gain

@@ -12,6 +12,10 @@ dependencies = [
     "fastmcp",
     "openai",
     "python-dotenv",
+    "requests",
+    "beautifulsoup4",
+    "markdownify",
+    "pypdf",
 ]
 
 [project.optional-dependencies]

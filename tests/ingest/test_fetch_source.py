@@ -1,4 +1,19 @@
-from ingest.fetch_source import detect_source_type, slug_for_source, slugify
+# tests/ingest/test_fetch_source.py
+from pathlib import Path
+
+import pytest
+from pypdf import PdfWriter
+
+from ingest.fetch_source import (
+    detect_source_type,
+    extract_pdf_text,
+    html_to_markdown,
+    normalize_source,
+    slug_for_source,
+    slugify,
+)
+
+ASSIGNMENT_PDF = Path("docs/TPMM - CI_SE Take Home.pdf")
 
 
 def test_detect_source_type_url():
@@ -45,3 +60,58 @@ def test_slug_for_source_file_uses_stem(tmp_path):
 def test_slug_for_source_inline_text_uses_first_words():
     text = "Why observability changes everything"
     assert slug_for_source(text, "text") == "why-observability-changes-everything"
+
+
+def test_extract_pdf_text_reads_real_assignment_pdf():
+    text = extract_pdf_text(str(ASSIGNMENT_PDF))
+    assert isinstance(text, str)
+    assert len(text.strip()) > 200
+
+
+def test_extract_pdf_text_raises_on_scanned_image_only_pdf(tmp_path):
+    writer = PdfWriter()
+    writer.add_blank_page(width=200, height=200)
+    blank_pdf_path = tmp_path / "scanned.pdf"
+    with open(blank_pdf_path, "wb") as f:
+        writer.write(f)
+
+    with pytest.raises(ValueError, match="No extractable text found in PDF"):
+        extract_pdf_text(str(blank_pdf_path))
+
+
+def test_html_to_markdown_keeps_main_content_and_strips_nav():
+    html = """
+    <html><body>
+      <nav>Site nav link</nav>
+      <main>
+        <h1>Observability for AI Agents</h1>
+        <p>Agents fail in new ways.</p>
+      </main>
+      <footer>copyright 2026</footer>
+    </body></html>
+    """
+    markdown = html_to_markdown(html)
+    assert "Observability for AI Agents" in markdown
+    assert "Agents fail in new ways." in markdown
+    assert "Site nav link" not in markdown
+    assert "copyright 2026" not in markdown
+
+
+def test_normalize_source_inline_text_returns_text_type_and_same_content():
+    source_type, content = normalize_source("Some inline founder notes about agents")
+    assert source_type == "text"
+    assert content == "Some inline founder notes about agents"
+
+
+def test_normalize_source_pdf_matches_extract_pdf_text():
+    source_type, content = normalize_source(str(ASSIGNMENT_PDF))
+    assert source_type == "pdf"
+    assert content == extract_pdf_text(str(ASSIGNMENT_PDF))
+
+
+def test_normalize_source_local_text_file_reads_file_contents(tmp_path):
+    p = tmp_path / "notes.txt"
+    p.write_text("Founder notes copied in directly.")
+    source_type, content = normalize_source(str(p))
+    assert source_type == "text"
+    assert content == "Founder notes copied in directly."

@@ -1,0 +1,22 @@
+[project]
+name = "content-automation"
+version = "0.1.0"
+description = "AI-powered content marketing automation system"
+requires-python = ">=3.10"
+dependencies = [
+    "arize-otel",
+    "openinference-instrumentation-mcp",
+    "openinference-instrumentation-openai-agents",
+    "openai-agents",
+    "mcp",
+    "fastmcp",
+    "openai",
+    "python-dotenv",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]

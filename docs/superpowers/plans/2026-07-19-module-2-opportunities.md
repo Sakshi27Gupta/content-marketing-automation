@@ -437,9 +437,11 @@ the allowed output formats and exactly how many opportunities to propose.
 
 ## Your job
 
-Propose exactly the number of content opportunities requested in the
-Constraints block — no more, no fewer. Each opportunity is a distinct content
-*angle*, not a summary of a source. An angle names a specific, defensible
+Propose up to the number of content opportunities requested in the
+Constraints block — never more, and fewer rather than padding the list if the
+sources can't honestly support that many (see the rubric below). Each
+opportunity is a distinct content *angle*, not a summary of a source. An
+angle names a specific, defensible
 claim a piece of content could make, and points at exactly which part of the
 provided sources supports that claim.
 
@@ -788,7 +790,7 @@ def propose_opportunities(
         f"## Strategy reference\n\n{strategy_text}\n\n"
         f"## Constraints for this run\n\n"
         f"Allowed formats: {', '.join(formats)}\n"
-        f"Number of opportunities to propose: exactly {clamped}\n"
+        f"Number of opportunities to propose: up to {clamped}\n"
     )
 
     from agents import Agent, Runner

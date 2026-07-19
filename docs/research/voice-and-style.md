@@ -118,13 +118,18 @@ analysis, not a primary Stripe document.
 
 7. **Treat technical content as a shipped product: remove friction with
    working, runnable examples and optimize for a fast "happy path" before
-   covering edge cases.** Two independent analyses of Stripe's documentation
-   converge: auto-inject real/test credentials so code samples are
-   copy-paste-runnable, sequence content as quickstart → concept → full
-   reference, and get the reader to one working result before enumerating
-   exceptions. The organizational corollary: "a feature isn't shipped until
-   its documentation is written, reviewed, and published."
-   Sources: [Mintlify — How Stripe creates the best documentation in the industry](https://www.mintlify.com/blog/stripe-docs); corroborated by [Apidog — Why Stripe's API Docs Are the Benchmark](https://apidog.com/blog/stripe-docs/)
+   covering edge cases.** Two analyses of Stripe's documentation each
+   contribute a distinct, non-overlapping piece of this principle rather
+   than converging on the same claim: Mintlify's teardown confirms the
+   credential-auto-injection detail directly ("a user's API test keys are
+   automatically added to code samples, a subtle detail that makes for a
+   great user experience"); Apidog separately reports the sequencing pattern
+   (quickstart → concept → full reference, getting the reader to one working
+   result before enumerating exceptions) and the organizational corollary
+   ("a feature isn't shipped until its documentation is written, reviewed,
+   and published") — this second half is sourced to Apidog only, not
+   independently corroborated by Mintlify.
+   Sources: [Mintlify — How Stripe creates the best documentation in the industry](https://www.mintlify.com/blog/stripe-docs); [Apidog — Why Stripe's API Docs Are the Benchmark](https://apidog.com/blog/stripe-docs/)
 
 **Bonus (strategy-adjacent, not voice-specific)**: Consistency of publishing
 cadence beats volume or polish, and documentation pages are frequently a
@@ -278,8 +283,8 @@ Applications"](https://arize.com/blog/llm-observability-for-ai-agents-and-applic
   sessions), written more in third person/instructional mode than as a
   first-person account of a specific system that was built and broke. Less
   narrative arc, more evergreen-reference in tone.
-  > *"LLM observability provides complete, real-time visibility into every
-  > layer of an LLM-based system and its behavior from development to
+  > *"LLM observability is complete, real-time visibility into every layer
+  > of an LLM-based system and its behavior from development to
   > production."*
   > *"Before your users run into issues, you'll want to catch a spike in
   > hallucinations, a jump in voice processing latency, or a drop in tool
@@ -307,10 +312,10 @@ evaluating a tool they'll live with) process via the **central route** —
 presented," producing attitude change that is "enduring, resistant" and
 driven by argument strength. Lower-motivation/lower-expertise audiences (a
 general business buyer scanning for a quick signal) default to the
-**peripheral route** — persuaded by "association with positive or negative
-cues unrelated to logical quality," e.g. source credibility, production
-values, or a confident-sounding claim — and that persuasion is more
-temporary. Source: [Wikipedia — Elaboration Likelihood
+**peripheral route** — where "the cues received by the individual... are
+generally unrelated to the logical quality of the stimulus," e.g. source
+credibility, production values, or a confident-sounding claim — and that
+persuasion is more temporary. Source: [Wikipedia — Elaboration Likelihood
 Model](https://en.wikipedia.org/wiki/Elaboration_likelihood_model). Hype
 words and vague superlatives are peripheral cues; they read as noise (or
 evasion) to an audience already equipped to demand the underlying argument.
@@ -333,7 +338,8 @@ not the same discipline dialed up or down.
 guidelines (B.J. Fogg et al.) generalize this beyond developers, but the
 mechanism maps directly: "Make it easy to verify the accuracy of the
 information on your site" via citations, references, and links to source
-material — "even unclicked links demonstrate confidence in your material."
+material — "even if people don't follow these links, you've shown
+confidence in your material."
 The same guidelines warn to "use restraint with any promotional content" and
 to "highlight the expertise in your organization" through credentials rather
 than assertion. Source: [credibility.stanford.edu/guidelines.html](https://credibility.stanford.edu/guidelines.html).

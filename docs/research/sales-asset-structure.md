@@ -27,7 +27,7 @@ formal literature review.
 |---|---|---|
 | Problem | The pain or status quo the buyer already feels | MEDDPICC's "Implicate the Pain," Value Proposition Canvas "Pains," Challenger Sale's reframed problem |
 | Angle / Differentiator | Why this solution, stated relative to alternatives | Unique Selling Proposition (USP), MEDDPICC "Competition," Klue's COMP-ACT "COMP" |
-| Proof point | Evidence the claim is true | MEDDPICC "Metrics," Klue's "proof points" content category |
+| Proof point | Evidence the claim is true | MEDDPICC "Metrics," Klue's COMP-ACT competitive proof points |
 | CTA / Ask | The specific next action requested | AIDA "Action," elevator-pitch SHORE model's "Engage" |
 
 Detail, by framework (all fetched and confirmed live):

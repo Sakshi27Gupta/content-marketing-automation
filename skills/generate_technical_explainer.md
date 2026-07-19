@@ -120,8 +120,9 @@ skill treats the shape below as load-bearing, not optional.
   decide whether a piece is worth their time within the first few sentences,
   so don't bury the point.
 - Write paragraphs of 3-5 sentences; 7 sentences is a hard ceiling before a
-  paragraph reads as a skippable wall of text. Never string together more
-  than two one-sentence paragraphs in a row either.
+  paragraph reads as a skippable wall of text. Avoid stringing together
+  multiple one-sentence paragraphs in a row — combine them into one
+  properly-organized paragraph instead.
 - Never place two `##` headings back-to-back with no body text between them.
 
 ## What to avoid

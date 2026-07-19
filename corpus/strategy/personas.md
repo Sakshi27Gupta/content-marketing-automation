@@ -172,8 +172,9 @@ search or a forwarded link, not one already deep in Arize's docs.
   for this pipeline's technical-explainer format specifically — it borrows
   the research blogs' intellectual honesty ("we suggest," "often," "we
   suspect") and the docs' concrete specificity (real numbers: "outperformed
-  a single-agent setup by more than 90 percent," "token usage explains 95%
-  of the variance in performance") and is candid about production failure
+  a single-agent setup by more than 90 percent," "token usage by itself
+  explains 80% of the variance, with tool calls and model choice bringing
+  the combined figure to 95%") and is candid about production failure
   modes ("early agents... spawning 50 subagents for simple queries"). It is
   also structurally didactic — problem, what didn't work, a numbered list of
   distilled lessons — which is a reusable pattern, not just a voice note.

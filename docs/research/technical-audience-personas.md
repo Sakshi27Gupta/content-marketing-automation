@@ -354,10 +354,15 @@ product of "vendor capture" — "the only way to get a standard was to
 compromise with various bigcorps and sloppy startups to glue-gun it all
 together" ([HN #42655102](https://news.ycombinator.com/item?id=42655102)) —
 "open standard" doesn't automatically read as "well-designed." Adoption is
-measurable regardless: CNCF's 2025/2026 reporting states OpenTelemetry
-graduated as the "de facto observability standard," 85% of respondents
-investing in it, with 80% of "expert" orgs experimenting/in-production vs.
-14% of "early-stage" orgs ([cncf.io](https://www.cncf.io/announcements/2026/05/21/cloud-native-computing-foundation-announces-opentelemetrys-graduation-solidifying-status-as-the-de-facto-observability-standard/)).
+measurable regardless: CNCF's own 2026 graduation announcement states
+OpenTelemetry graduated as the "de facto observability standard," citing
+project-scale figures (12,000+ contributors, 1.36B+ JS package downloads)
+as adoption evidence — it does not contain a specific respondent-percentage
+breakdown ([cncf.io](https://www.cncf.io/announcements/2026/05/21/cloud-native-computing-foundation-announces-opentelemetrys-graduation-solidifying-status-as-the-de-facto-observability-standard/)).
+Correction: an earlier draft of this document attributed an "85% of
+respondents investing, 80% expert vs. 14% early-stage" breakdown to this
+page — that figure is not present on the cited page and should not be
+treated as CNCF data; it has been removed rather than re-sourced.
 Logz.io's independent 2024 survey corroborates directionally: 76%
 considered OTel adoption "at least somewhat important"
 ([logz.io/observability-pulse-2024](https://logz.io/observability-pulse-2024/)).
@@ -622,9 +627,10 @@ agents](https://www.anthropic.com/engineering/effective-context-engineering-for-
 "Think like your agents. To iterate on prompts, you must understand their
 effects." — multi-agent research system post. Structure is didactic and
 reusable: problem → what didn't work → distilled principles →
-forward-looking close; Writing-tools-for-agents ends in "five key
-takeaways"; Building Effective Agents is sequenced so posts "build on each
-other."
+forward-looking close; Building Effective Agents is sequenced so posts
+"build on each other." (Correction: an earlier draft claimed
+Writing-tools-for-agents ends in "five key takeaways" — verified false, that
+post actually closes with "Looking ahead" and "Acknowledgements"; removed.)
 
 **Level of technical depth.** Diagrams over code: Building Effective Agents
 and Effective Context Engineering rely on architecture diagrams rather than
@@ -634,7 +640,9 @@ includes small code samples — enum definitions, CLI-style snippets — because
 the point is what a tool schema should look like). Benchmarks/hard numbers
 are used as evidence, usually a single headline stat rather than a full
 evals table: "outperformed a single-agent setup by more than 90 percent,"
-"token usage explains 95% of the variance in performance" — [multi-agent
+and — correcting an earlier draft's misattribution — the post states token
+usage alone explains about 80% of performance variance, with token usage,
+number of tool calls, and choice of model *combined* explaining 95% — [multi-agent
 research
 system](https://www.anthropic.com/engineering/multi-agent-research-system).
 No math/research notation on the engineering blog even in posts adjacent to

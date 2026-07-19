@@ -223,9 +223,13 @@ def ingest_sources(
     calls (Task 6) — one call per `ingest` run, however many --source values
     were passed.
 
-    All-or-nothing: if any source fails to ingest, every file written by
-    this call so far is deleted before the error propagates, so a failed
-    batch never leaves orphaned source files or a partial manifest behind.
+    All-or-nothing with respect to source ingestion: if any source fails
+    to ingest, every source file written by this call so far is deleted
+    before the error propagates, so a source-side failure never leaves
+    orphaned source files behind. This cleanup covers failures while
+    writing individual sources; it does not wrap the final
+    write_batch_manifest call, so a failure at that last step (e.g. a
+    disk or permission error) is not itself cleaned up.
     """
     if not sources:
         raise ValueError("ingest_sources requires at least one source")

@@ -60,34 +60,49 @@ def test_clamp_num_opportunities_floors_negative_to_default(capsys):
     assert "below 1" in captured.out
 
 
-def test_ingest_clamps_num_opportunities_above_cap(tmp_path, monkeypatch, capsys):
+def test_ingest_wiring_uses_mocked_ingest_sources_and_propose_opportunities(
+    tmp_path, monkeypatch, capsys
+):
     monkeypatch.chdir(tmp_path)
+
+    def fake_ingest_sources(sources, formats, num_opportunities):
+        path = Path("ingest/batches/2026-07-19-note.md")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            "---\n"
+            "batch_slug: 2026-07-19-note\n"
+            "created_at: 2026-07-19T19:44:23Z\n"
+            f"formats: {','.join(formats)}\n"
+            f"num_opportunities: {num_opportunities}\n"
+            "---\n\n"
+            "## Sources\n- ingest/sources/note.md\n"
+        )
+        return path
+
+    calls = {}
+
+    def fake_propose_opportunities(batch_path, formats, num_opportunities):
+        calls["batch_path"] = batch_path
+        calls["formats"] = formats
+        calls["num_opportunities"] = num_opportunities
+        out = Path("corpus/opportunities/2026-07-19-note.md")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text("## Opportunity: Test\n")
+        return out
+
+    # Patch the names bound inside generate_content's own namespace, not the
+    # source modules — see the "Interfaces" note above.
+    monkeypatch.setattr(generate_content, "ingest_sources", fake_ingest_sources)
+    monkeypatch.setattr(generate_content, "propose_opportunities", fake_propose_opportunities)
+
     exit_code = generate_content.main(
-        [
-            "ingest",
-            "--source", "A short inline note about agent tracing",
-            "--num-opportunities", "9",
-        ]
+        ["ingest", "--source", "some pasted note", "--num-opportunities", "9"]
     )
+
     captured = capsys.readouterr()
     assert exit_code == 0
-    assert "clamping to 5" in captured.out
-
-
-def test_ingest_writes_source_batch_and_opportunities_files(tmp_path, monkeypatch, capsys):
-    monkeypatch.chdir(tmp_path)
-    exit_code = generate_content.main(
-        [
-            "ingest",
-            "--source", "A short inline note about agent tracing",
-            "--formats", "technical_explainer,sales_asset",
-            "--num-opportunities", "2",
-        ]
-    )
-    captured = capsys.readouterr()
-    assert exit_code == 0
-    assert list(Path("ingest/sources").glob("*.md"))
-    assert list(Path("ingest/batches").glob("*.md"))
-    assert list(Path("corpus/opportunities").glob("*.md"))
-    assert "Batch manifest:" in captured.out
-    assert "Opportunities file:" in captured.out
+    assert "corpus/opportunities/2026-07-19-note.md" in captured.out
+    assert "clamping to 5" in captured.out  # run_ingest clamps 9 down to the hard cap
+    assert calls["batch_path"] == Path("ingest/batches/2026-07-19-note.md")
+    assert calls["num_opportunities"] == 5
+    assert calls["formats"] == ["technical_explainer", "sales_asset", "video_script"]

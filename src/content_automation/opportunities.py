@@ -1,20 +1,60 @@
-"""Propose content opportunities from an ingested batch.
+"""Module 2: propose content opportunities from an ingested batch.
 
-Module 1 defines the minimal, real seam this function fills: given a batch
-manifest, it writes a corpus/opportunities/<batch-slug>.md file containing
-zero angles. Module 2's `identify_opportunities` skill (skills/
-identify_opportunities.md) replaces this function's *body* with an actual
-LLM call that reads the batch's sources plus corpus/strategy/ and proposes
-real angles — the file path convention and the (batch_path, formats,
-num_opportunities, opportunities_dir) call signature defined here do not
-change.
+Reads the batch manifest written by Module 1's write_batch_manifest()
+(ingest/batches/<date>-<slug>.md), the strategy docs in corpus/strategy/*.md,
+and skills/identify_opportunities.md, then calls the OpenAI Agents SDK to
+propose content angles. Writes the result to corpus/opportunities/<date>-<slug>.md
+in the checklist schema from docs/PLAN.md.
+
+This replaces ONLY the function body of Module 1's propose_opportunities
+(src/content_automation/opportunities.py, Task 5 of Module 1's plan) — the
+signature, parameter names, and types are Module 1's and never change here.
 """
 
 from __future__ import annotations
 
+import asyncio
+import re
 from pathlib import Path
 
+from pydantic import BaseModel
+
+from content_automation.formats import FORMATS
+from content_automation.tracing import configure_tracing, flush
+
+SKILL_PATH = Path("skills/identify_opportunities.md")
+STRATEGY_DIR = Path("corpus/strategy")
 OPPORTUNITIES_DIR = Path("corpus/opportunities")
+MAX_OPPORTUNITIES = 5
+
+
+class Opportunity(BaseModel):
+    title: str
+    why_it_matters: str
+    sources: list[str]
+    suggested_format: str
+
+
+class OpportunityBatch(BaseModel):
+    opportunities: list[Opportunity]
+
+
+def _parse_batch_manifest(batch_path: Path) -> tuple[str, list[str]]:
+    """Returns (raw_manifest_text, source_paths) read from the Module 1 batch
+    manifest: YAML frontmatter (batch_slug, created_at, formats,
+    num_opportunities — there is no 'date' field) followed by a '## Sources'
+    section listing '- ingest/sources/<slug>.md' lines.
+    """
+    text = Path(batch_path).read_text()
+    source_paths = re.findall(r"^- (ingest/sources/\S+\.md)\s*$", text, flags=re.MULTILINE)
+    return text, source_paths
+
+
+def _read_strategy_docs() -> str:
+    parts = []
+    for path in sorted(STRATEGY_DIR.glob("*.md")):
+        parts.append(f"### {path}\n\n{path.read_text()}")
+    return "\n\n".join(parts)
 
 
 def propose_opportunities(
@@ -23,27 +63,73 @@ def propose_opportunities(
     num_opportunities: int,
     opportunities_dir: Path = OPPORTUNITIES_DIR,
 ) -> Path:
-    """Write corpus/opportunities/<batch-slug>.md for one ingested batch.
+    """Reads the batch manifest at batch_path plus corpus/strategy/*.md, calls
+    the identify_opportunities skill via the OpenAI Agents SDK, and writes
+    corpus/opportunities/<date>-<slug>.md (same basename as batch_path).
 
-    This Module 1 implementation always proposes zero angles — see the
-    module docstring. `batch_path` is expected to be the Path returned by
-    `ingest.fetch_source.ingest_sources`.
+    Returns the Path written (e.g.
+    Path("corpus/opportunities/2026-07-19-agent-observability.md")). Signature
+    is Module 1's exact real signature (Task 5 of Module 1's plan) — this
+    function only replaces the body Module 1 left as a zero-angle stub.
     """
-    opportunities_dir.mkdir(parents=True, exist_ok=True)
-    batch_slug = Path(batch_path).stem
-    out_path = opportunities_dir / f"{batch_slug}.md"
-    lines = [
-        "---",
-        f"batch: {Path(batch_path).as_posix()}",
-        f"formats_considered: {','.join(formats)}",
-        f"num_opportunities_requested: {num_opportunities}",
-        "---",
-        "",
-        f"# Opportunities for batch {batch_slug}",
-        "",
-        "<!-- Module 1 stub: zero angles proposed. Module 2's",
-        "     identify_opportunities skill populates this file with real angles. -->",
-        "",
+    configure_tracing()
+
+    invalid = [f for f in formats if f not in FORMATS]
+    if invalid:
+        raise ValueError(
+            f"Unknown format(s) passed to propose_opportunities: {invalid}. "
+            f"Valid options: {sorted(FORMATS)}"
+        )
+
+    clamped = min(num_opportunities, MAX_OPPORTUNITIES)
+    if num_opportunities > MAX_OPPORTUNITIES:
+        print(
+            f"Note: clamped --num-opportunities from {num_opportunities} to "
+            f"{MAX_OPPORTUNITIES} (hard cap)."
+        )
+
+    batch_text, source_paths = _parse_batch_manifest(batch_path)
+    source_texts = [
+        f"### {source_path}\n\n{Path(source_path).read_text()}"
+        for source_path in source_paths
     ]
-    out_path.write_text("\n".join(lines), encoding="utf-8")
-    return out_path
+    strategy_text = _read_strategy_docs()
+    skill_instructions = SKILL_PATH.read_text()
+
+    user_message = (
+        f"## Batch manifest ({Path(batch_path).as_posix()})\n\n{batch_text}\n\n"
+        f"## Sources\n\n{chr(10).join(source_texts)}\n\n"
+        f"## Strategy reference\n\n{strategy_text}\n\n"
+        f"## Constraints for this run\n\n"
+        f"Allowed formats: {', '.join(formats)}\n"
+        f"Number of opportunities to propose: up to {clamped}\n"
+    )
+
+    from agents import Agent, Runner
+
+    agent = Agent(
+        name="identify-opportunities",
+        instructions=skill_instructions,
+        output_type=OpportunityBatch,
+    )
+    result = asyncio.run(Runner.run(agent, input=user_message))
+    proposed: OpportunityBatch = result.final_output
+
+    opportunities_dir.mkdir(parents=True, exist_ok=True)
+    output_path = opportunities_dir / Path(batch_path).name
+
+    blocks = []
+    for opp in proposed.opportunities[:clamped]:
+        blocks.append(
+            f"## Opportunity: {opp.title}\n"
+            f"- why it matters: {opp.why_it_matters}\n"
+            f"- sources: {', '.join(opp.sources)}\n"
+            f"- suggested format: {opp.suggested_format}\n"
+            f"- selected: false        <!-- human sets this to true to approve building it -->\n"
+            f"- format (human-confirmed): <!-- leave blank to accept the suggestion, or write a different format -->\n"
+            f"- generated: false        <!-- the system sets this to true once a draft has been written; never edit by hand -->\n"
+        )
+
+    output_path.write_text("\n".join(blocks))
+    flush()
+    return output_path

@@ -7,6 +7,6 @@ venv/
 *.egg-info/
 dist/
 build/
-.claude/settings.local.json
+.claude/
 .superpowers/
 .arize-tmp-traces/

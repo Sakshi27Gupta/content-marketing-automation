@@ -130,6 +130,11 @@ def propose_opportunities(
             f"- generated: false        <!-- the system sets this to true once a draft has been written; never edit by hand -->\n"
         )
 
+    if not blocks:
+        print(
+            "Note: 0 opportunities cleared the specificity/timeliness/provability "
+            "rubric for this batch -- the opportunities file was written empty."
+        )
     output_path.write_text("\n".join(blocks))
     flush()
     return output_path

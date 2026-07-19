@@ -11,10 +11,9 @@ import argparse
 import sys
 
 from content_automation.formats import FORMATS
-from content_automation.opportunities import propose_opportunities
+from content_automation.opportunities import MAX_OPPORTUNITIES, propose_opportunities
 from ingest.fetch_source import ingest_sources
 
-MAX_OPPORTUNITIES = 5
 DEFAULT_NUM_OPPORTUNITIES = 3
 
 

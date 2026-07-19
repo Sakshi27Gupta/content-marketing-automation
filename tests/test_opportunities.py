@@ -83,6 +83,9 @@ def test_propose_opportunities_writes_checklist_schema(fake_project, monkeypatch
     assert result_path == Path("corpus/opportunities/2026-07-19-agent-observability.md")
     text = result_path.read_text()
 
+    # Exactly 1 opportunity was returned though 3 were requested -- confirms
+    # propose_opportunities never pads a short model response back up to N.
+    assert text.count("## Opportunity:") == 1
     assert "## Opportunity: Why silent agent failures demand real tracing" in text
     assert "- why it matters: Ties directly to the source's point about silent failures." in text
     assert (
@@ -99,6 +102,27 @@ def test_propose_opportunities_writes_checklist_schema(fake_project, monkeypatch
         "- generated: false        <!-- the system sets this to true once a draft "
         "has been written; never edit by hand -->" in text
     )
+
+
+def test_propose_opportunities_writes_empty_file_with_note_when_zero_pass_rubric(
+    fake_project, monkeypatch, capsys
+):
+    batch_path = fake_project
+
+    async def fake_run(agent, input):
+        return FakeRunResult(final_output=opp_mod.OpportunityBatch(opportunities=[]))
+
+    monkeypatch.setattr("agents.Runner.run", fake_run)
+
+    result_path = propose_opportunities(
+        batch_path,
+        formats=["technical_explainer"],
+        num_opportunities=3,
+    )
+
+    assert result_path.read_text() == ""
+    captured = capsys.readouterr()
+    assert "0 opportunities cleared" in captured.out
 
 
 def test_propose_opportunities_clamps_to_hard_cap(fake_project, monkeypatch, capsys):

@@ -126,6 +126,21 @@ class IngestedSource:
     original_location: str
 
 
+def _yaml_quote(value: str) -> str:
+    """Render `value` as a YAML double-quoted scalar, safe to interpolate
+    directly into a hand-built frontmatter line.
+
+    A double-quoted scalar is valid regardless of embedded colons (which
+    would otherwise look like a `key: value` separator), a leading `#`
+    (which would otherwise start a comment and silently drop the value),
+    or other YAML-significant characters. Embedded newlines are flattened
+    to spaces so the frontmatter block stays exactly one line per field.
+    """
+    value = value.replace("\n", " ")
+    value = value.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{value}"'
+
+
 def _unique_path(directory: Path, slug: str, suffix: str = ".md") -> Path:
     """Return directory/slug.md, or slug-2.md, slug-3.md, ... if taken."""
     candidate = directory / f"{slug}{suffix}"
@@ -150,7 +165,7 @@ def write_source_file(source: str, sources_dir: Path = SOURCES_DIR) -> IngestedS
     header = (
         "---\n"
         f"type: {source_type}\n"
-        f"original_location: {source}\n"
+        f"original_location: {_yaml_quote(source)}\n"
         f"ingested_at: {ingested_at}\n"
         "---\n\n"
     )
@@ -169,11 +184,14 @@ def write_batch_manifest(
     <batch-slug> is the first source's own slug, so the manifest and its
     lead source are easy to correlate by eye.
     """
+    if not sources:
+        raise ValueError("write_batch_manifest requires at least one source")
     batches_dir.mkdir(parents=True, exist_ok=True)
-    date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    now = datetime.now(timezone.utc)
+    date = now.strftime("%Y-%m-%d")
     batch_slug = f"{date}-{Path(sources[0].path).stem}"
     out_path = _unique_path(batches_dir, batch_slug)
-    created_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    created_at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     lines = [
         "---",
         f"batch_slug: {out_path.stem}",
@@ -204,8 +222,19 @@ def ingest_sources(
     This is the single entry point generate_content.py's `ingest` subcommand
     calls (Task 6) — one call per `ingest` run, however many --source values
     were passed.
+
+    All-or-nothing: if any source fails to ingest, every file written by
+    this call so far is deleted before the error propagates, so a failed
+    batch never leaves orphaned source files or a partial manifest behind.
     """
     if not sources:
         raise ValueError("ingest_sources requires at least one source")
-    written = [write_source_file(s, sources_dir=sources_dir) for s in sources]
+    written: list[IngestedSource] = []
+    for source in sources:
+        try:
+            written.append(write_source_file(source, sources_dir=sources_dir))
+        except Exception as exc:
+            for ingested in written:
+                ingested.path.unlink(missing_ok=True)
+            raise RuntimeError(f"Failed to ingest source {source!r}: {exc}") from exc
     return write_batch_manifest(written, formats, num_opportunities, batches_dir=batches_dir)

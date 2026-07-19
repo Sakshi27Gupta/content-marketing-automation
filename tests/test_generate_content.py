@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 import generate_content
+from content_automation.formats import FORMATS
 
 
 def test_build_parser_registers_three_subcommands():
@@ -35,6 +36,28 @@ def test_ingest_rejects_unknown_format():
             ["ingest", "--source", "hello there", "--formats", "not_a_real_format"]
         )
     assert "Unknown format(s): not_a_real_format" in str(exc_info.value)
+
+
+def test_parse_formats_empty_string_defaults_to_all_formats():
+    assert generate_content._parse_formats("") == list(FORMATS.keys())
+
+
+def test_parse_formats_commas_only_defaults_to_all_formats():
+    assert generate_content._parse_formats(",,") == list(FORMATS.keys())
+
+
+def test_clamp_num_opportunities_floors_zero_to_default(capsys):
+    result = generate_content._clamp_num_opportunities(0)
+    captured = capsys.readouterr()
+    assert result == generate_content.DEFAULT_NUM_OPPORTUNITIES
+    assert "below 1" in captured.out
+
+
+def test_clamp_num_opportunities_floors_negative_to_default(capsys):
+    result = generate_content._clamp_num_opportunities(-3)
+    captured = capsys.readouterr()
+    assert result == generate_content.DEFAULT_NUM_OPPORTUNITIES
+    assert "below 1" in captured.out
 
 
 def test_ingest_clamps_num_opportunities_above_cap(tmp_path, monkeypatch, capsys):

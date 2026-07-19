@@ -2,6 +2,7 @@
 from pathlib import Path
 
 import pytest
+import yaml
 from pypdf import PdfWriter
 
 from ingest.fetch_source import (
@@ -18,6 +19,13 @@ from ingest.fetch_source import (
 )
 
 ASSIGNMENT_PDF = Path("docs/TPMM - CI_SE Take Home.pdf")
+
+
+def _parse_frontmatter(text: str) -> dict:
+    """Split a written source file's leading `---` block off and parse it
+    as YAML, the way a real frontmatter reader would."""
+    _, frontmatter, _ = text.split("---\n", 2)
+    return yaml.safe_load(frontmatter)
 
 
 def test_detect_source_type_url():
@@ -131,7 +139,7 @@ def test_write_source_file_writes_header_and_content(tmp_path):
     assert result.original_location == "Some inline founder notes about agents"
     text = result.path.read_text(encoding="utf-8")
     assert text.startswith("---\ntype: text\n")
-    assert "original_location: Some inline founder notes about agents" in text
+    assert 'original_location: "Some inline founder notes about agents"' in text
     assert "ingested_at: " in text
     assert text.rstrip().endswith("Some inline founder notes about agents")
 
@@ -147,6 +155,41 @@ def test_write_source_file_dedupes_slug_collisions(tmp_path):
     assert first.path != second.path
     assert first.path.name == "agents-fail-silently-without-tracing.md"
     assert second.path.name == "agents-fail-silently-without-tracing-2.md"
+
+
+def test_write_source_file_escapes_colon_space_in_original_location(tmp_path):
+    sources_dir = tmp_path / "sources"
+    source = "Q3 roadmap: ship the agent"
+    result = write_source_file(source, sources_dir=sources_dir)
+    text = result.path.read_text(encoding="utf-8")
+    assert text.count("---\n") == 2
+    frontmatter = _parse_frontmatter(text)
+    assert frontmatter["original_location"] == source
+
+
+def test_write_source_file_escapes_leading_hash_in_original_location(tmp_path):
+    sources_dir = tmp_path / "sources"
+    source = "# agent notes"
+    result = write_source_file(source, sources_dir=sources_dir)
+    text = result.path.read_text(encoding="utf-8")
+    assert text.count("---\n") == 2
+    frontmatter = _parse_frontmatter(text)
+    # Before the fix, a bare leading '#' is a YAML comment, so the parsed
+    # value would silently come back empty (None) instead of the real value.
+    assert frontmatter["original_location"] == source
+
+
+def test_write_source_file_escapes_embedded_newline_in_original_location(tmp_path):
+    sources_dir = tmp_path / "sources"
+    source = "First line\nSecond line"
+    result = write_source_file(source, sources_dir=sources_dir)
+    text = result.path.read_text(encoding="utf-8")
+    # The frontmatter block must still be exactly one line per field: a raw
+    # embedded newline would break the block into extra lines.
+    assert text.count("---\n") == 2
+    frontmatter = _parse_frontmatter(text)
+    assert "\n" not in frontmatter["original_location"]
+    assert frontmatter["original_location"] == "First line Second line"
 
 
 def test_write_batch_manifest_lists_all_sources(tmp_path):
@@ -186,10 +229,48 @@ def test_ingest_sources_writes_files_for_every_source_and_returns_manifest(tmp_p
 
 
 def test_ingest_sources_requires_at_least_one_source(tmp_path):
-    import pytest
-
     with pytest.raises(ValueError):
         ingest_sources(
             [], ["technical_explainer"], 3,
             sources_dir=tmp_path / "s", batches_dir=tmp_path / "b",
         )
+
+
+def test_write_batch_manifest_requires_at_least_one_source(tmp_path):
+    with pytest.raises(ValueError, match="write_batch_manifest requires at least one source"):
+        write_batch_manifest(
+            [], ["technical_explainer"], 3, batches_dir=tmp_path / "batches"
+        )
+
+
+def test_ingest_sources_is_atomic_when_a_later_source_fails(tmp_path):
+    """If one source in a multi-source batch fails to ingest, no files from
+    the sources that succeeded before it should be left behind, and no
+    batch manifest should be written."""
+    sources_dir = tmp_path / "sources"
+    batches_dir = tmp_path / "batches"
+
+    # A real, on-disk PDF that `detect_source_type` will classify as "pdf"
+    # but that `extract_pdf_text` will refuse (no extractable text) — the
+    # same scanned/image-only-PDF failure mode the finding calls out.
+    writer = PdfWriter()
+    writer.add_blank_page(width=200, height=200)
+    bad_pdf_path = tmp_path / "scanned.pdf"
+    with open(bad_pdf_path, "wb") as f:
+        writer.write(f)
+
+    sources = [
+        "First good inline note",
+        "Second good inline note",
+        str(bad_pdf_path),
+    ]
+
+    with pytest.raises(RuntimeError) as exc_info:
+        ingest_sources(
+            sources, ["technical_explainer"], 3,
+            sources_dir=sources_dir, batches_dir=batches_dir,
+        )
+    assert str(bad_pdf_path) in str(exc_info.value)
+
+    assert not sources_dir.exists() or list(sources_dir.glob("*")) == []
+    assert not batches_dir.exists() or list(batches_dir.glob("*")) == []

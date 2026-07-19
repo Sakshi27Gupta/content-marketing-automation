@@ -20,10 +20,17 @@ DEFAULT_NUM_OPPORTUNITIES = 3
 
 def _parse_formats(raw: str | None) -> list[str]:
     """Validate --formats against FORMATS; unknown names fail immediately,
-    before any downstream call, with the list of valid options."""
+    before any downstream call, with the list of valid options.
+
+    An empty or comma-only string (e.g. "" or ",") is treated the same as
+    --formats being omitted entirely: it reads as "no preference" rather
+    than a hard mistake, so it defaults to all formats instead of erroring
+    or silently producing an empty list."""
     if raw is None:
         return list(FORMATS.keys())
     requested = [f.strip() for f in raw.split(",") if f.strip()]
+    if not requested:
+        return list(FORMATS.keys())
     unknown = [f for f in requested if f not in FORMATS]
     if unknown:
         valid = ", ".join(sorted(FORMATS.keys()))
@@ -34,13 +41,20 @@ def _parse_formats(raw: str | None) -> list[str]:
 
 
 def _clamp_num_opportunities(requested: int) -> int:
-    """Cap at MAX_OPPORTUNITIES, printing a note if clamped. Never fails."""
+    """Cap at MAX_OPPORTUNITIES and floor at 1, printing a note if adjusted.
+    Never fails."""
     if requested > MAX_OPPORTUNITIES:
         print(
             f"Note: --num-opportunities {requested} exceeds the cap of "
             f"{MAX_OPPORTUNITIES}; clamping to {MAX_OPPORTUNITIES}."
         )
         return MAX_OPPORTUNITIES
+    if requested < 1:
+        print(
+            f"Note: --num-opportunities {requested} is below 1; using the "
+            f"default of {DEFAULT_NUM_OPPORTUNITIES}."
+        )
+        return DEFAULT_NUM_OPPORTUNITIES
     return requested
 
 

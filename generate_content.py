@@ -10,6 +10,10 @@ from __future__ import annotations
 import argparse
 import sys
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
 from content_automation.formats import FORMATS
 from content_automation.opportunities import MAX_OPPORTUNITIES, propose_opportunities
 from ingest.fetch_source import ingest_sources

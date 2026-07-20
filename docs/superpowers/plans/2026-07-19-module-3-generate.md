@@ -50,7 +50,7 @@ def main():
     return args.func(args)
 ```
 
-`generate_content.py` guards its CLI dispatch behind `if __name__ == "__main__":`, so importing it (as this module's tests do) does not parse `sys.argv` or call `configure_tracing()`. It already calls `load_dotenv()` and `configure_tracing()` once at process start, before dispatching to any subcommand — Task 11 must not call `configure_tracing()` again. Dispatch is func-based throughout (`.set_defaults(func=...)` plus `args.func(args)` in `main()`) — Task 11 replaces only `run_generate`'s body; it never renames `run_generate`, never introduces a `cmd_generate` name, and never restructures dispatch into `if/elif` branches on `args.command`.
+`generate_content.py` guards its CLI dispatch behind `if __name__ == "__main__":`, so importing it (as this module's tests do) does not parse `sys.argv`. It calls `load_dotenv()` at module level (added during this module's whole-branch review — the original assumption that this was already true turned out to be false). `configure_tracing()` is NOT called at process start; it's called inside `_generate_one` itself (the function that makes the real Agents SDK call), matching Module 2's established pattern — Task 11's `run_generate` must not call `configure_tracing()` at all, only `flush()` after `generate_drafts()` returns. Dispatch is func-based throughout (`.set_defaults(func=...)` plus `args.func(args)` in `main()`) — Task 11 replaces only `run_generate`'s body; it never renames `run_generate`, never introduces a `cmd_generate` name, and never restructures dispatch into `if/elif` branches on `args.command`.
 
 `corpus/opportunities/<date>-<slug>.md` (Module 2's output) uses exactly this per-opportunity checklist shape, quoted verbatim from `docs/PLAN.md`:
 
@@ -1625,7 +1625,7 @@ Real end-to-end run: re-ingest the six locked-in demo sources for real (Module 1
 
   SSL_CERT_FILE=/etc/ssl/cert.pem ax spans export content-marketing-automation --days 1 --limit 20 --stdout
   ```
-  Expected: `ax projects list` shows the `content-marketing-automation` project in its table. `ax spans export ... --stdout` prints JSON containing spans from this run, including at least 3 agent-run spans whose name/attributes reference `generate-technical_explainer`, `generate-sales_asset`, and `generate-video_script` (the `Agent(name=...)` values set in `_generate_one`), timestamped within the last hour — this now includes the extra agent-run spans from Step 5's supplementary check as well.
+  Expected: `ax projects list` shows the `content-marketing-automation` project in its table. `ax spans export ... --stdout` prints JSON containing spans from this run, including at least 3 agent-run spans whose name/attributes reference `generate-technical_explainer`, `generate-sales_asset`, and `generate-video_script` (the `Agent(name=...)` values set in `_generate_one`), timestamped within the last hour. Since `configure_tracing()` is called inside `_generate_one` itself (not only at a higher orchestration layer), Step 5's supplementary check — which calls `_generate_one` directly — is traced too and its spans are included here as well.
 
 - [ ] **Step 8: Commit the demo run's artifacts**
   ```bash

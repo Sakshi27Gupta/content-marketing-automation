@@ -100,6 +100,8 @@ def _flip_generated(path, anchor):
 
 
 async def _generate_one(opp, confirmed_format, skill_path, output_dir):
+    configure_tracing()
+
     with open(VOICE_AND_STYLE_PATH, "r", encoding="utf-8") as f:
         voice_and_style = f.read()
     with open(skill_path, "r", encoding="utf-8") as f:
@@ -160,8 +162,6 @@ async def _generate_one(opp, confirmed_format, skill_path, output_dir):
 
 async def _generate_drafts_async(output_dir):
     from generate_content import FORMATS  # Module 1's single source of truth
-
-    configure_tracing()
 
     written = []
     for opp_path in sorted(glob.glob(OPPORTUNITIES_GLOB)):

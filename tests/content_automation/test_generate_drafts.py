@@ -48,6 +48,7 @@ def test_generate_drafts_writes_header_and_flips_flag(tmp_path, monkeypatch):
         {"technical_explainer": "skills/generate_technical_explainer.md"},
     )
     monkeypatch.setattr(generate_module.Runner, "run", _fake_run)
+    monkeypatch.setattr(generate_module, "configure_tracing", lambda: None)
 
     written = generate_module.generate_drafts(output_dir="scratch")
 

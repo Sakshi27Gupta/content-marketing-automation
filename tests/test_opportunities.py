@@ -19,6 +19,9 @@ def fake_project(tmp_path, monkeypatch):
     (tmp_path / "skills" / "identify_opportunities.md").write_text(
         "# Identify Opportunities skill\n\nPropose content angles.\n"
     )
+    (tmp_path / "skills" / "evaluate_persuasiveness.md").write_text(
+        "# Persuasiveness rubric\n\nScore each angle 1-5 in idea mode.\n"
+    )
 
     (tmp_path / "corpus" / "strategy").mkdir(parents=True)
     (tmp_path / "corpus" / "strategy" / "personas.md").write_text(
@@ -65,6 +68,8 @@ def test_propose_opportunities_writes_checklist_schema(fake_project, monkeypatch
                     "ingest/sources/multi-agent-research-system.md",
                 ],
                 suggested_format="technical_explainer",
+                idea_score=4,
+                idea_score_rationale="strong outside-credibility hook, one clear takeaway",
             )
         ]
     )
@@ -93,6 +98,8 @@ def test_propose_opportunities_writes_checklist_schema(fake_project, monkeypatch
         "ingest/sources/multi-agent-research-system.md" in text
     )
     assert "- suggested format: technical_explainer" in text
+    assert "- idea score: 4/5" in text
+    assert "strong outside-credibility hook, one clear takeaway" in text
     assert "- selected: false        <!-- human sets this to true to approve building it -->" in text
     assert (
         "- format (human-confirmed): <!-- leave blank to accept the suggestion, "
@@ -135,6 +142,8 @@ def test_propose_opportunities_clamps_to_hard_cap(fake_project, monkeypatch, cap
                 why_it_matters="reason",
                 sources=["ingest/sources/common-ai-agent-failures.md"],
                 suggested_format="technical_explainer",
+                idea_score=3,
+                idea_score_rationale="adequate but not distinctive",
             )
             for i in range(7)
         ]

@@ -98,14 +98,32 @@ pulled from it into generated content.
 **What we generate.** Three formats, all aimed at a technical GTM audience:
 
 1. **Technical explainers** — a written piece that explains a concept or product
-   angle in enough depth for an engineer or technical buyer to follow.
-2. **Sales enablement assets** — a short, structured brief a salesperson could use
-   in a call or send in an email: the problem, the angle, the proof point, the ask.
-3. **Video scripts** — a scene-by-scene script for a short explainer or demo video.
+   angle in enough depth for an engineer or technical buyer to follow, built as
+   problem → mechanism → worked example.
+2. **Sales enablement assets** — a full one-pager a member of the sales team can
+   actually work from, not a five-line stub. It carries the problem, the angle
+   (a single comparative talking point), one or more independently verifiable
+   proof points, a short talk track the rep can say out loud, two or three
+   discovery questions, the likeliest objections paired with approved responses,
+   and one specific next-step ask. It is designed as a leave-behind read
+   start-to-finish, not a glance-and-go call card.
+3. **Video scripts** — a scene-by-scene storyboard for a 60-second demo video
+   suitable for a product landing page. Every scene carries an exact timestamp,
+   the visual/on-screen action a producer would actually shoot or screen-record,
+   the on-screen text, and the voiceover — so the script is production-ready
+   rather than a rough outline.
 
 **Why these three.** They are different enough in structure and audience that each
 one needs its own skill file, which demonstrates the "fat skills" idea properly —
 a shared voice guide but genuinely different generation logic per format.
+
+**Every generated piece is scored, not just written.** Two independent judgement
+rubrics run over the pipeline — voice-and-style adherence, and
+persuasiveness/shareworthiness — so the system measures whether a piece is not
+only *correct* but *worth a technical reader forwarding and a seller leading
+with*. The same persuasiveness rubric also scores each content idea at the
+opportunity stage. See the "Evaluation" notes under Modules 2 and 3 for exactly
+where each one runs and what it writes.
 
 ## Architecture diagram
 
@@ -132,6 +150,7 @@ flowchart TB
     subgraph SKILLS["LAYER 3 — Skills (fat, markdown playbooks)"]
         OPP["identify_opportunities.md"]
         GENSET["generate_technical_explainer.md\ngenerate_sales_asset.md\ngenerate_video_script.md"]
+        EVAL["voice_and_style.md\nevaluate_persuasiveness.md\n(score ideas + drafts)"]
         REVIEW["review_rubric.md"]
     end
 
@@ -144,7 +163,9 @@ flowchart TB
     RUNTIME --> FETCH
     FETCH --> OPP
     OPP --> GENSET
-    GENSET --> REVIEW
+    GENSET --> EVAL
+    EVAL --> REVIEW
+    EVAL -. "same rubric scores the idea" .-> OPP
     CORPUS -. "read-only reference" .-> SKILLS
 
     class HARNESS harness
@@ -172,15 +193,15 @@ flowchart TB
 
     subgraph S1["SYSTEM — ingest"]
         A["Take one or more sources\n(URLs, PDFs, pasted text)"] --> B["Detect type, normalize to markdown,\ngroup into one batch"]
-        B --> C["Propose 3-5 content opportunities,\neach with a suggested format"]
+        B --> C["Propose 3-5 content opportunities,\neach with a suggested format\nand an advisory idea score"]
     end
 
     subgraph H1["HUMAN — decide what to build"]
         D["Mark opportunities selected: true\nConfirm or override the format"]
     end
 
-    subgraph S2["SYSTEM — generate"]
-        E["Write one draft per selected opportunity,\nusing the confirmed format"]
+    subgraph S2["SYSTEM — generate + evaluate"]
+        E["Write one draft per selected opportunity,\nusing the confirmed format"] --> E2["Score each draft on voice + persuasiveness,\nwrite the scores into its header"]
     end
 
     subgraph H2["HUMAN — decide what to publish"]
@@ -320,6 +341,7 @@ proposes a format, it does not decide one:
 - why it matters: ties directly to the source's point about silent failures
 - sources: ingest/sources/some-post.md, ingest/sources/related-post.md
 - suggested format: technical_explainer
+- idea score: 4/5 — strong outside-credibility hook, one clear takeaway
 - selected: false        <!-- human sets this to true to approve building it -->
 - format (human-confirmed): <!-- leave blank to accept the suggestion, or write a different format -->
 - generated: false        <!-- the system sets this to true once a draft has been written; never edit by hand -->
@@ -328,6 +350,19 @@ proposes a format, it does not decide one:
 The `sources` field is what lets every later step — generation, review, and
 publishing — point back to exactly which ingested material grounded a given
 piece, even when several sources were ingested together in one batch.
+
+**Evaluation at this stage — an advisory idea score.** As it proposes each
+angle, the skill also applies a second rubric, `skills/evaluate_persuasiveness.md`,
+and records a 1-5 `idea score` plus a one-line rationale. The score answers a
+different question than the specificity/timeliness/provability gates already in
+the skill: those gates decide whether an angle is *grounded enough to propose at
+all*; the idea score estimates whether it is *persuasive and worth sharing* — the
+kind of angle a technical reader would forward or a seller would lead with. The
+score is **advisory only**: it never drops an angle, never re-orders the file, and
+never auto-selects anything. It exists so the human scanning the opportunities
+file has a quick signal for which angles are strongest before deciding what to
+set `selected: true`. The same rubric, applied to a finished draft rather than an
+idea, produces the generation-stage scores in Module 3 — one rubric, two stages.
 
 **This is the point where a human, not the system, chooses what gets built.**
 Nothing in Module 3 runs against an opportunity until a person has set
@@ -356,9 +391,13 @@ newly selected opportunities instead of writing duplicate drafts.
 **Files.**
 - `skills/voice_and_style.md` — shared tone and formatting rules, referenced by all
   three generation skills so the outputs feel like they came from the same source.
+  It is also read as a rubric by the voice-and-style judge at evaluation time.
 - `skills/generate_technical_explainer.md`
 - `skills/generate_sales_asset.md`
 - `skills/generate_video_script.md`
+- `skills/evaluate_persuasiveness.md` — the persuasiveness/shareworthiness rubric.
+  It has two modes: scoring a content *idea* (used in Module 2) and scoring a
+  finished *draft* (used here, by the persuasiveness judge).
 
 **Why three separate skill files instead of one with a format switch.** Each
 format has a genuinely different structure (a long-form explainer versus a
@@ -367,22 +406,54 @@ easy to edit without touching the others — this is the "iterate per module" pr
 the assignment and this plan both care about.
 
 **Output.** One markdown file per generated piece,
-`scratch/<format>/<date>-<slug>.md`, with a short header noting which opportunity
-and which source it came from, plus the same kind of human-facing flag used in
-Module 2:
+`scratch/<format>/<date>-<slug>.md`, with a header noting which opportunity and
+which source it came from, the human-facing `approved` flag used in Module 2, and
+the two evaluation scores written by the judges (see below):
 
 ```markdown
 ---
 source: ingest/sources/some-post.md
 opportunity: corpus/opportunities/2026-07-19-some-post.md#why-observability-changes-how-teams-ship-ai-features
 format: technical_explainer
-approved: false        <!-- human sets this to true to publish it -->
+approved: false  # human sets this to true to publish it
+evaluation:
+  # scores are 1-5, written by the system's judges; informational for the human reviewer
+  voice_and_style:
+    score: 4
+    summary: "Consistent second-person voice; one hype word slipped into the close."
+  persuasiveness:
+    score: 3
+    summary: "Solid proof point, but the takeaway is buried under setup."
 ---
 ```
 
-**How to verify it.** Generate one piece per format from the same opportunity and
-read them side by side — do they sound consistent, and does each one actually
-follow its format's structure?
+The whole header is valid YAML, so Module 4's `publish` step (and any future
+code evaluator) can parse the scores directly rather than scraping them out of
+prose.
+
+**Evaluation at this stage — two independent judges, run in parallel.** After a
+draft's body is written, two separate judge agents score it before it is saved:
+
+- The **voice-and-style judge** reads `skills/voice_and_style.md` as its rubric and
+  scores how well the draft holds the fixed voice (1-5) with a one-line summary.
+- The **persuasiveness judge** reads `skills/evaluate_persuasiveness.md` (draft
+  mode) and scores how persuasive and share-worthy the piece is (1-5) with a
+  one-line summary.
+
+They are deliberately *independent of the generator* — a separate agent grading
+finished work, not the writer grading its own homework — and they run
+concurrently, so the extra latency is one judge call, not two. Their scores and
+summaries are written into the `evaluation:` block above. This is **annotate-only**:
+a low score never blocks or regenerates a draft. It is a signal the human reads at
+review time (Module 4) alongside the draft itself, exactly the way the idea score
+informs selection in Module 2. This replaces the earlier throwaway approach of
+regenerating the same opportunity in all three formats just to eyeball voice
+consistency — the scores now travel with each real draft instead.
+
+**How to verify it.** Generate one piece per format from selected opportunities
+and read each one against its own header: does the voice-and-style summary match
+what you see, does the persuasiveness summary point at a real strength or weakness,
+and does each draft actually follow its format's structure?
 
 ### Module 4 — Human review and publish
 
@@ -460,9 +531,11 @@ python generate_content.py generate [--output scratch/]
 
 No file to name and no opportunity to point at — this command scans every file in
 `corpus/opportunities/`, finds every entry marked `selected: true` and not yet
-`generated: true`, and writes one draft per entry into `scratch/<format>/`. It
-prints the paths it wrote and marks each opportunity `generated: true` so a
-second run of the same command does nothing (there is nothing new to pick up).
+`generated: true`, and writes one draft per entry into `scratch/<format>/`. Each
+draft is scored by the voice-and-style and persuasiveness judges before it is
+saved, and the scores are written into the draft's `evaluation:` header. It prints
+the paths it wrote and marks each opportunity `generated: true` so a second run of
+the same command does nothing (there is nothing new to pick up).
 
 **Human step (no command) — read the drafts under `scratch/` and set
 `approved: true` in the header of each one worth publishing.**
@@ -502,14 +575,21 @@ server, both the calling code and the tool server need their own instrumentation
 or that part of the trace will show a gap. Source:
 `arize.com/docs/phoenix/integrations/python/mcp-tracing`.
 
-**Evaluators — use for the review step.** Arize AX supports two kinds:
+**Evaluators — used at generation and review.** Arize AX supports two kinds:
 
 - *LLM-as-judge evaluators* score subjective qualities using a second model and a
-  prompt template. These fit voice match and factual grounding — whether a
-  generated piece sounds right and whether it accurately reflects the source.
+  prompt template. These fit voice match, persuasiveness, and factual grounding —
+  whether a generated piece sounds right, whether it would actually persuade, and
+  whether it accurately reflects the source. This system already applies this
+  pattern in-pipeline: the two generation-stage judges (voice-and-style and
+  persuasiveness, see Module 3) and the idea scorer (Module 2) are LLM-as-judge
+  evaluators whose scores are written into the artifacts themselves, so their
+  traces show up in Arize AX next to the generation calls they grade.
 - *Code evaluators* run plain Python checks (regex match, keyword presence, valid
   JSON) and fit objective, structural checks — for example, confirming a video
-  script actually has scene headings, or a sales asset contains a call to action.
+  script actually has scene headings with timestamps, or a sales asset contains a
+  call to action. The `evaluation:` header being valid YAML makes these easy to
+  add later.
 
 Recommendation for this prototype: wire up one code evaluator per format to check
 structure, and one LLM-as-judge evaluator (adapted from the built-in Hallucination

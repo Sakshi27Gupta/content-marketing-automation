@@ -9,6 +9,13 @@ field to true in place once its draft has been written. Anchors are built
 with the one shared slugify_heading() helper from
 content_automation.text_utils — this file never defines its own slugify
 implementation.
+
+Before each draft is saved, two independent judge agents score it in
+parallel — one against skills/voice_and_style.md, one against
+skills/evaluate_persuasiveness.md (draft mode) — and their 1-5 scores plus
+one-line summaries are written into the draft's valid-YAML `evaluation:`
+header block. The judges never block or regenerate a draft; the scores are
+advisory signals the human reads at review time.
 """
 
 import asyncio
@@ -18,12 +25,14 @@ import re
 from datetime import date
 
 from agents import Agent, Runner
+from pydantic import BaseModel
 
 from content_automation.text_utils import slugify_heading
 from content_automation.tracing import configure_tracing
 
 OPPORTUNITIES_GLOB = "corpus/opportunities/*.md"
 VOICE_AND_STYLE_PATH = "skills/voice_and_style.md"
+PERSUASIVENESS_SKILL_PATH = "skills/evaluate_persuasiveness.md"
 PUBLISHED_DIR = "corpus/published"
 
 _OPPORTUNITY_BLOCK_RE = re.compile(r"(?ms)^## Opportunity: .*?(?=^## Opportunity: |\Z)")
@@ -99,6 +108,106 @@ def _flip_generated(path, anchor):
         f.write(text)
 
 
+class Evaluation(BaseModel):
+    """One judge's verdict on a finished draft: a 1-5 score and a one-line summary."""
+
+    score: int
+    summary: str
+
+
+_VOICE_JUDGE_PREAMBLE = (
+    "You are an independent editorial judge. You did NOT write the draft below and "
+    "must not rewrite it. Score how well it adheres to the fixed voice-and-style "
+    "rules that follow -- tone, sentence rhythm, the banned-word list, "
+    "evidence-over-assertion, and the shared formatting rules. Return an integer "
+    "score from 1 (off-voice) to 5 (indistinguishable from the target voice) and one "
+    "specific, diagnostic one-line summary naming the single strongest or weakest "
+    "point. Do not restate the number in words.\n\n"
+    "# Voice and style rules (your rubric)\n\n"
+)
+
+_PERSUASIVENESS_JUDGE_PREAMBLE = (
+    "You are an independent judge scoring a FINISHED draft in draft mode. You did "
+    "not write it; do not assume it is good because it exists. Apply the rubric that "
+    "follows and return one integer score from 1 to 5 and one specific, diagnostic "
+    "one-line summary. Do not restate the number in words.\n\n"
+)
+
+
+async def _judge(agent_name, instructions, judge_prompt):
+    """Run one judge agent over a draft and return its Evaluation."""
+    agent = Agent(name=agent_name, instructions=instructions, output_type=Evaluation)
+    result = await Runner.run(agent, judge_prompt)
+    return result.final_output
+
+
+async def _evaluate_draft(body, confirmed_format, opp, voice_and_style, sources_block):
+    """Run the voice-and-style and persuasiveness judges in parallel over one
+    finished draft, independently of the writer. Returns
+    {"voice_and_style": Evaluation, "persuasiveness": Evaluation}.
+    """
+    with open(PERSUASIVENESS_SKILL_PATH, "r", encoding="utf-8") as f:
+        persuasiveness_rubric = f.read()
+
+    judge_prompt = (
+        "# Draft to evaluate\n\n"
+        f"Format: {confirmed_format}\n"
+        f"Opportunity: {opp['title']}\n"
+        f"Why it matters: {opp['why_it_matters']}\n\n"
+        f"## Source material the draft was written from\n\n{sources_block}\n\n"
+        f"## The draft\n\n{body}\n"
+    )
+
+    voice_eval, persuasiveness_eval = await asyncio.gather(
+        _judge(
+            "judge-voice-and-style",
+            _VOICE_JUDGE_PREAMBLE + voice_and_style,
+            judge_prompt,
+        ),
+        _judge(
+            "judge-persuasiveness",
+            _PERSUASIVENESS_JUDGE_PREAMBLE + persuasiveness_rubric,
+            judge_prompt,
+        ),
+    )
+    return {"voice_and_style": voice_eval, "persuasiveness": persuasiveness_eval}
+
+
+def _yaml_dq(text):
+    """Collapse to one line and escape for a YAML double-quoted scalar."""
+    collapsed = " ".join(str(text).split())
+    return collapsed.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def _build_header(opp, confirmed_format, evaluation):
+    """Assemble the draft's YAML frontmatter, including the two judge scores.
+
+    The whole block is valid YAML (summaries are double-quoted and escaped) so
+    Module 4's publish step can parse the scores instead of scraping prose.
+    """
+    opportunity_field = f"{opp['source_file']}#{opp['anchor']}"
+    vs = evaluation["voice_and_style"]
+    ps = evaluation["persuasiveness"]
+    vs_score = max(1, min(5, vs.score))
+    ps_score = max(1, min(5, ps.score))
+    return (
+        "---\n"
+        f"source: {opp['sources']}\n"
+        f"opportunity: {opportunity_field}\n"
+        f"format: {confirmed_format}\n"
+        "approved: false  # human sets this to true to publish it\n"
+        "evaluation:\n"
+        "  # scores are 1-5, written by the system's judges; informational for the human reviewer\n"
+        "  voice_and_style:\n"
+        f"    score: {vs_score}\n"
+        f'    summary: "{_yaml_dq(vs.summary)}"\n'
+        "  persuasiveness:\n"
+        f"    score: {ps_score}\n"
+        f'    summary: "{_yaml_dq(ps.summary)}"\n'
+        "---\n\n"
+    )
+
+
 async def _generate_one(opp, confirmed_format, skill_path, output_dir):
     configure_tracing()
 
@@ -138,21 +247,21 @@ async def _generate_one(opp, confirmed_format, skill_path, output_dir):
     result = await Runner.run(agent, prompt)
     body = result.final_output.strip()
 
+    evaluation = await _evaluate_draft(
+        body=body,
+        confirmed_format=confirmed_format,
+        opp=opp,
+        voice_and_style=voice_and_style,
+        sources_block=sources_block,
+    )
+
     slug = slugify_heading(opp["title"])
     today = date.today().isoformat()
     format_dir = os.path.join(output_dir, confirmed_format)
     os.makedirs(format_dir, exist_ok=True)
     draft_path = os.path.join(format_dir, f"{today}-{slug}.md")
 
-    opportunity_field = f"{opp['source_file']}#{opp['anchor']}"
-    header = (
-        "---\n"
-        f"source: {opp['sources']}\n"
-        f"opportunity: {opportunity_field}\n"
-        f"format: {confirmed_format}\n"
-        "approved: false\n"
-        "---\n\n"
-    )
+    header = _build_header(opp, confirmed_format, evaluation)
 
     with open(draft_path, "w", encoding="utf-8") as f:
         f.write(header + body + "\n")

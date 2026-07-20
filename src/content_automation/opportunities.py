@@ -23,6 +23,7 @@ from content_automation.formats import FORMATS
 from content_automation.tracing import configure_tracing, flush
 
 SKILL_PATH = Path("skills/identify_opportunities.md")
+PERSUASIVENESS_SKILL_PATH = Path("skills/evaluate_persuasiveness.md")
 STRATEGY_DIR = Path("corpus/strategy")
 OPPORTUNITIES_DIR = Path("corpus/opportunities")
 MAX_OPPORTUNITIES = 5
@@ -33,6 +34,8 @@ class Opportunity(BaseModel):
     why_it_matters: str
     sources: list[str]
     suggested_format: str
+    idea_score: int  # 1-5, advisory persuasiveness/shareworthiness score for the angle
+    idea_score_rationale: str  # one-line justification, tied to the persuasiveness rubric
 
 
 class OpportunityBatch(BaseModel):
@@ -95,6 +98,13 @@ def propose_opportunities(
     ]
     strategy_text = _read_strategy_docs()
     skill_instructions = SKILL_PATH.read_text()
+    persuasiveness_rubric = PERSUASIVENESS_SKILL_PATH.read_text()
+    combined_instructions = (
+        f"{skill_instructions}\n\n---\n\n"
+        "# Persuasiveness rubric (apply in idea mode to score every angle you "
+        "propose)\n\n"
+        f"{persuasiveness_rubric}"
+    )
 
     user_message = (
         f"## Batch manifest ({Path(batch_path).as_posix()})\n\n{batch_text}\n\n"
@@ -109,7 +119,7 @@ def propose_opportunities(
 
     agent = Agent(
         name="identify-opportunities",
-        instructions=skill_instructions,
+        instructions=combined_instructions,
         output_type=OpportunityBatch,
     )
     result = asyncio.run(Runner.run(agent, input=user_message))
@@ -120,11 +130,14 @@ def propose_opportunities(
 
     blocks = []
     for opp in proposed.opportunities[:clamped]:
+        idea_score = max(1, min(5, opp.idea_score))
+        rationale = " ".join(opp.idea_score_rationale.split())
         blocks.append(
             f"## Opportunity: {opp.title}\n"
             f"- why it matters: {opp.why_it_matters}\n"
             f"- sources: {', '.join(opp.sources)}\n"
             f"- suggested format: {opp.suggested_format}\n"
+            f"- idea score: {idea_score}/5 — {rationale}\n"
             f"- selected: false        <!-- human sets this to true to approve building it -->\n"
             f"- format (human-confirmed): <!-- leave blank to accept the suggestion, or write a different format -->\n"
             f"- generated: false        <!-- the system sets this to true once a draft has been written; never edit by hand -->\n"

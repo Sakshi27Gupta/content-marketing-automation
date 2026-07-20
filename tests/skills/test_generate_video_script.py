@@ -11,7 +11,9 @@ def test_video_script_skill_cites_research_and_has_required_sections():
 
     text = SKILL_PATH.read_text(encoding="utf-8")
     assert "docs/research/video-script-structure.md" in text
-    assert "## Required format: numbered scenes, voiceover and on-screen text split" in text
-    assert "**Voiceover:**" in text
+    assert "## Required format: a timestamped storyboard" in text
+    assert "**Visual:**" in text
     assert "**On-screen:**" in text
+    assert "**Voiceover:**" in text
     assert "## Runtime pacing" in text
+    assert "60-second" in text

@@ -131,6 +131,18 @@ mismatched:
 You may only suggest a format that appears in the "Allowed formats" list in
 the Constraints block. Never suggest a format outside that list.
 
+## Scoring each angle — the persuasiveness rubric
+
+A second rubric, `skills/evaluate_persuasiveness.md`, is appended to your
+instructions below. After an angle clears the three gates above, apply that
+rubric in **idea mode** to score how persuasive and worth-sharing the angle is —
+the kind a technical reader would forward or a seller would lead with. This is a
+different question than the gates: the gates decide whether an angle is *grounded
+enough to propose*; the score estimates whether it is *strong enough to be worth
+building*. The score is advisory — it never changes which angles you propose,
+only annotates them for the human. Record it in the `idea_score` and
+`idea_score_rationale` fields below.
+
 ## Output schema — required, exact field names
 
 Return a list of opportunities. Each opportunity has exactly these fields,
@@ -147,6 +159,13 @@ propose the angle, never by you.
   user message, e.g. `ingest/sources/some-post.md`) that ground this angle.
   Must be a subset of the sources actually provided in this run.
 - `suggested_format` — exactly one of the formats listed in "Allowed formats."
+- `idea_score` — an integer from 1 to 5, the persuasiveness rubric's holistic
+  score for this angle in idea mode. Anchor it on the rubric's scale (5 =
+  forward-worthy / lead-with-it; 1 = generic / skippable).
+- `idea_score_rationale` — one short, specific, diagnostic sentence justifying the
+  score against the rubric's dimensions (e.g. "strong outside-credibility hook,
+  one clear takeaway" or "provable, but the angle isn't distinctive to these
+  sources"). Never just restate the number in words.
 
 Work in this order for every angle, so the schema stays grounded instead of
 becoming a guess dressed up in the right shape: find the supporting passage

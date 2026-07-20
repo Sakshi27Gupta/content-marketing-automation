@@ -15,11 +15,12 @@ tracing and evaluation. See `pyproject.toml` for exact package versions.
 
 ## What the assignment requires
 
-This plan follows `docs/TPMM - CI_SE Take Home.pdf` directly. The four numbered
-requirements in that document map to Modules 1 through 4 below. The deliverables are
-this git repository (code, prompts, setup instructions, architecture notes, and a
-README covering how the system works, what tradeoffs were made, and what would be
-improved next) plus a 45-minute walkthrough.
+This plan follows the take-home assignment prompt directly (kept local-only, not
+committed to this repo). The four numbered requirements in that document map to
+Modules 1 through 4 below. The deliverables are this git repository (code,
+prompts, setup instructions, architecture notes, and a README covering how the
+system works, what tradeoffs were made, and what would be improved next) plus a
+45-minute walkthrough.
 
 ## Decisions made up front
 

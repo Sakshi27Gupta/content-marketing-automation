@@ -74,6 +74,10 @@ def test_slug_for_source_inline_text_uses_first_words():
     assert slug_for_source(text, "text") == "why-observability-changes-everything"
 
 
+@pytest.mark.skipif(
+    not ASSIGNMENT_PDF.exists(),
+    reason="assignment PDF is local-only, not committed to the repo",
+)
 def test_extract_pdf_text_reads_real_assignment_pdf():
     text = extract_pdf_text(str(ASSIGNMENT_PDF))
     assert isinstance(text, str)
@@ -115,6 +119,10 @@ def test_normalize_source_inline_text_returns_text_type_and_same_content():
     assert content == "Some inline founder notes about agents"
 
 
+@pytest.mark.skipif(
+    not ASSIGNMENT_PDF.exists(),
+    reason="assignment PDF is local-only, not committed to the repo",
+)
 def test_normalize_source_pdf_matches_extract_pdf_text():
     source_type, content = normalize_source(str(ASSIGNMENT_PDF))
     assert source_type == "pdf"

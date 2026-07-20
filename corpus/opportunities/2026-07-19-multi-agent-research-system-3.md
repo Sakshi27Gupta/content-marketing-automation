@@ -4,7 +4,7 @@
 - suggested format: technical_explainer
 - selected: true        <!-- human sets this to true to approve building it -->
 - format (human-confirmed): technical_explainer
-- generated: false        <!-- the system sets this to true once a draft has been written; never edit by hand -->
+- generated: true        <!-- the system sets this to true once a draft has been written; never edit by hand -->
 
 ## Opportunity: OpenTelemetry alone is too generic for agent traces; OpenInference adds the agent-specific semantic layer
 - why it matters: The spec says OpenTelemetry gives the generic tracing plumbing, while OpenInference adds AI-specific structure like an `AGENT` span kind, tool calls, retrievals, and reasoning steps. This is a clean sales case for the Technical Buyer: it frames Arize’s approach as standards-based, not lock-in, while explaining why generic traces are not enough for agents.

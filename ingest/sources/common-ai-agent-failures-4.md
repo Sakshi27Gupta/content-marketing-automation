@@ -1,7 +1,7 @@
 ---
 type: url
-original_location: https://arize.com/blog/common-ai-agent-failures/
-ingested_at: 2026-07-19T21:14:20Z
+original_location: "https://arize.com/blog/common-ai-agent-failures/"
+ingested_at: 2026-07-20T00:11:55Z
 ---
 
 ![](https://arize.com/wp-content/uploads/2026/01/cover-art-for-common-agent-failures.png)

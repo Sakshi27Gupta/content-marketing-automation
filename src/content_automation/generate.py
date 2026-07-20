@@ -20,6 +20,7 @@ from datetime import date
 from agents import Agent, Runner
 
 from content_automation.text_utils import slugify_heading
+from content_automation.tracing import configure_tracing
 
 OPPORTUNITIES_GLOB = "corpus/opportunities/*.md"
 VOICE_AND_STYLE_PATH = "skills/voice_and_style.md"
@@ -159,6 +160,8 @@ async def _generate_one(opp, confirmed_format, skill_path, output_dir):
 
 async def _generate_drafts_async(output_dir):
     from generate_content import FORMATS  # Module 1's single source of truth
+
+    configure_tracing()
 
     written = []
     for opp_path in sorted(glob.glob(OPPORTUNITIES_GLOB)):

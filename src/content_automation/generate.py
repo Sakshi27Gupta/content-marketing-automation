@@ -23,6 +23,7 @@ import glob
 import os
 import re
 from datetime import date
+from types import SimpleNamespace
 
 from agents import Agent, Runner
 from pydantic import BaseModel
@@ -135,10 +136,22 @@ _PERSUASIVENESS_JUDGE_PREAMBLE = (
 
 
 async def _judge(agent_name, instructions, judge_prompt):
-    """Run one judge agent over a draft and return its Evaluation."""
+    """Run one judge agent over a draft and return its verdict.
+
+    The judges are advisory and must never block a draft from being saved, so a
+    judge failure returns a fallback verdict with a null score (rendered as YAML
+    `null`) instead of letting the exception propagate and discard the
+    already-generated draft.
+    """
     agent = Agent(name=agent_name, instructions=instructions, output_type=Evaluation)
-    result = await Runner.run(agent, judge_prompt)
-    return result.final_output
+    try:
+        result = await Runner.run(agent, judge_prompt)
+        return result.final_output
+    except Exception as exc:  # noqa: BLE001 - any judge error must not lose the draft
+        return SimpleNamespace(
+            score=None,
+            summary=f"evaluation unavailable ({type(exc).__name__})",
+        )
 
 
 async def _evaluate_draft(body, confirmed_format, opp, voice_and_style, sources_block):
@@ -179,6 +192,14 @@ def _yaml_dq(text):
     return collapsed.replace("\\", "\\\\").replace('"', '\\"')
 
 
+def _render_score(score):
+    """Render a judge score as a YAML scalar: an int clamped to 1-5, or `null`
+    when the judge failed and produced no score."""
+    if score is None:
+        return "null"
+    return str(max(1, min(5, score)))
+
+
 def _build_header(opp, confirmed_format, evaluation):
     """Assemble the draft's YAML frontmatter, including the two judge scores.
 
@@ -188,8 +209,6 @@ def _build_header(opp, confirmed_format, evaluation):
     opportunity_field = f"{opp['source_file']}#{opp['anchor']}"
     vs = evaluation["voice_and_style"]
     ps = evaluation["persuasiveness"]
-    vs_score = max(1, min(5, vs.score))
-    ps_score = max(1, min(5, ps.score))
     return (
         "---\n"
         f"source: {opp['sources']}\n"
@@ -199,10 +218,10 @@ def _build_header(opp, confirmed_format, evaluation):
         "evaluation:\n"
         "  # scores are 1-5, written by the system's judges; informational for the human reviewer\n"
         "  voice_and_style:\n"
-        f"    score: {vs_score}\n"
+        f"    score: {_render_score(vs.score)}\n"
         f'    summary: "{_yaml_dq(vs.summary)}"\n'
         "  persuasiveness:\n"
-        f"    score: {ps_score}\n"
+        f"    score: {_render_score(ps.score)}\n"
         f'    summary: "{_yaml_dq(ps.summary)}"\n'
         "---\n\n"
     )

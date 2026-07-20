@@ -68,8 +68,17 @@ def run_ingest(args: argparse.Namespace) -> int:
 
 
 def run_generate(args: argparse.Namespace) -> int:
-    print("not yet implemented (Module 3)")
-    return 1
+    from content_automation.generate import generate_drafts
+    from content_automation.tracing import flush
+
+    written = generate_drafts(output_dir=args.output)
+    flush()
+    if not written:
+        print("No selected, ungenerated opportunities found.")
+        return 0
+    for path in written:
+        print(path)
+    return 0
 
 
 def run_publish(args: argparse.Namespace) -> int:

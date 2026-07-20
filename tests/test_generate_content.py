@@ -4,6 +4,8 @@ from pathlib import Path
 import pytest
 
 import generate_content
+from content_automation import generate as generate_module
+from content_automation import tracing as tracing_module
 from content_automation.formats import FORMATS
 
 
@@ -16,11 +18,21 @@ def test_build_parser_registers_three_subcommands():
     assert parser.parse_args(["ingest", "--source", "x"]).command == "ingest"
 
 
-def test_generate_subcommand_not_yet_implemented(capsys):
+def test_generate_subcommand_wires_to_generate_drafts(monkeypatch, capsys):
+    # Task 11 replaced the Module 1 stub for `generate`; this test now
+    # verifies the real func-based dispatch reaches generate_drafts() rather
+    # than asserting the superseded "not yet implemented" stub message.
+    monkeypatch.setattr(
+        generate_module,
+        "generate_drafts",
+        lambda output_dir: [f"{output_dir}technical_explainer/2026-07-19-demo.md"],
+    )
+    monkeypatch.setattr(tracing_module, "flush", lambda: None)
+
     exit_code = generate_content.main(["generate"])
     captured = capsys.readouterr()
-    assert exit_code == 1
-    assert "not yet implemented (Module 3)" in captured.out
+    assert exit_code == 0
+    assert "scratch/technical_explainer/2026-07-19-demo.md" in captured.out
 
 
 def test_publish_subcommand_not_yet_implemented(capsys):

@@ -1364,7 +1364,7 @@ Five angles: (1) scene-heading/numbering conventions for short explainer/demo vi
 - Test: `tests/test_cli_generate.py`
 
 **Interfaces:**
-- Consumes: `generate_content.py`'s existing `run_generate` stub and `generate` argparse subparser (Module 1); `generate_drafts` from `src/content_automation/generate.py` (Task 10); `content_automation.tracing.flush` (Module 0, already exists — `configure_tracing()` was already called once at process start by `generate_content.py`'s `main()`, per the Global Constraints note; this task must not call `configure_tracing()` again, only `flush()` after generation so traces are sent before the process exits).
+- Consumes: `generate_content.py`'s existing `run_generate` stub and `generate` argparse subparser (Module 1); `generate_drafts` from `src/content_automation/generate.py` (Task 10); `content_automation.tracing.flush` (Module 0, already exists — `configure_tracing()` is called inside `_generate_one` itself, not at process start; this task must not call `configure_tracing()` at all, only `flush()` after generation so traces are sent before the process exits).
 - Produces: `generate_content.py`'s `generate` subcommand now writes real drafts — consumed by end users running `python generate_content.py generate` and, downstream, by Module 4's `publish` command reading `scratch/`.
 
 - [ ] **Step 1: Write the failing test**
